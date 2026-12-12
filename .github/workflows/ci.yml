@@ -9,7 +9,7 @@ permissions:
   contents: read
 concurrency:
   group: desktop-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   IMAGE: ghcr.io/${{ github.repository }}
 jobs:
@@ -35,9 +35,13 @@ jobs:
           bash -n app/start.sh
           python3 -m compileall -q app tests
           docker build -t desktop-test .
+      - if: matrix.arch == 'amd64'
+        run: npm install --prefix "$RUNNER_TEMP/viewer" --ignore-scripts --no-audit --no-fund playwright-core@1.55.1
       - run: bash tests/ci.sh
         env:
           DESKTOP_IMAGE: desktop-test
+          TEST_VIEWER: ${{ matrix.arch == 'amd64' }}
+          NODE_PATH: ${{ runner.temp }}/viewer/node_modules
       - if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
