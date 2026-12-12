@@ -30,7 +30,7 @@ RUN echo '2e0aacac1c4995a49bedc16804bd4ee732892de082509f61ee078518a0800009522883
 FROM debian:trixie-slim
 LABEL org.opencontainers.image.source="https://github.com/npv2k1/agent-desktop-sandbox"
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-    ca-certificates tini util-linux libglib2.0-bin gsettings-desktop-schemas dbus-x11 at-spi2-core libatk-adaptor libxtst6 x11-utils xauth xvfb \
+    ca-certificates curl tini util-linux libglib2.0-bin gsettings-desktop-schemas dbus-x11 at-spi2-core libatk-adaptor libxtst6 x11-utils xauth xvfb \
     xfwm4 xfce4-panel xfce4-settings xfdesktop4 xfce4-terminal thunar mousepad \
     fonts-dejavu-core fonts-noto-core chromium chromium-sandbox firefox-esr x11vnc novnc python3-aiohttp \
     && mkdir -p /etc/firefox/policies \
