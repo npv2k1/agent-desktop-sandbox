@@ -1,3 +1,22 @@
+FROM node:lts-slim AS node
+FROM golang:latest AS go
+FROM docker:cli AS dockercli
+FROM ghcr.io/astral-sh/uv:latest AS uv
+
+FROM debian:trixie-slim AS downloads
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates
+ARG TARGETARCH
+COPY dev/download.sh /build/
+WORKDIR /build
+RUN bash download.sh "$TARGETARCH"
+
+FROM debian:trixie-slim AS gitbuild
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential ca-certificates \
+    libcurl4-openssl-dev libexpat1-dev libssl-dev zlib1g-dev xz-utils
+ADD --checksum=sha256:f0b0bf89264b9bd2e1c640363e7529643989da76281600473c50745cd34a607f https://www.kernel.org/pub/software/scm/git/git-2.56.1.tar.xz /tmp/git.tar.xz
+RUN tar xf /tmp/git.tar.xz && cd git-2.56.1 && \
+    make -j4 prefix=/usr/local NO_GETTEXT=YesPlease NO_TCLTK=YesPlease DESTDIR=/out install
+
 FROM debian:trixie-slim AS binaries
 ARG TARGETARCH
 WORKDIR /build
@@ -21,9 +40,23 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
     && install -d -o agent -g agent /workspace && mkdir -p /etc/chromium.d \
     && echo 'export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --force-renderer-accessibility --no-first-run"' > /etc/chromium.d/desktop
 COPY --from=binaries /out/ /usr/local/bin/
+COPY --from=gitbuild /out/usr/local/ /usr/local/
+COPY --from=downloads /out/bin/ /usr/local/bin/
+COPY --from=downloads --chown=agent:agent /out/nvm/ /opt/nvm/
+COPY --from=node /usr/local/ /usr/local/
+COPY --from=go /usr/local/go/ /usr/local/go/
+COPY --from=uv /uv /usr/local/bin/uv
+COPY --from=dockercli /usr/local/bin/docker /usr/local/bin/docker
+COPY --from=dockercli /usr/local/libexec/docker/cli-plugins/ /usr/local/libexec/docker/cli-plugins/
+COPY --chmod=755 dev/install-vscode-server /usr/local/bin/
+ENV NVM_DIR=/opt/nvm RUSTUP_HOME=/opt/rustup UV_PYTHON_INSTALL_DIR=/opt/python
+RUN --mount=type=bind,source=dev/setup.sh,target=/setup.sh bash /setup.sh
 COPY app /opt/desktop
 ENV HOME=/home/agent DISPLAY=:99 ACCESSIBILITY_ENABLED=1 XDG_CURRENT_DESKTOP=XFCE
 USER agent
+RUN uv --native-tls venv --seed --python 3.10 --managed-python /opt/venv && uv cache clean && \
+    rustup toolchain install stable --profile minimal && rustup default stable
+ENV PATH="/opt/venv/bin:/usr/local/go/bin:/home/agent/.cargo/bin:/home/agent/.local/bin:${PATH}"
 WORKDIR /workspace
 EXPOSE 8080
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s CMD python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health',timeout=3)"

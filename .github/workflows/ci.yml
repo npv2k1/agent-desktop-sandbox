@@ -23,7 +23,7 @@ jobs:
           - runner: ubuntu-24.04-arm
             arch: arm64
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 25
+    timeout-minutes: 40
     permissions:
       contents: read
       packages: write
@@ -33,6 +33,9 @@ jobs:
           persist-credentials: false
       - run: |
           bash -n app/start.sh
+          for file in dev/* tests/*.sh; do bash -n "$file"; done
+          python3 -m json.tool .devcontainer/devcontainer.json >/dev/null
+          MCP_TOKEN=test DESKTOP_PASSWORD=demo docker compose -f compose.yaml -f compose.dev.yaml -f .devcontainer/workspace.yaml config -q
           python3 -m compileall -q app tests
           docker build -t desktop-test .
       - if: matrix.arch == 'amd64'

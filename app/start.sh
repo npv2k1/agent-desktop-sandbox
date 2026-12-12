@@ -28,7 +28,7 @@ xfwm4 --compositor=off &
 xfdesktop &
 xfce4-panel &
 x11vnc -localhost -no6 -display "$DISPLAY" -rfbport 5900 -forever -shared -nopw -quiet &
-MCP_TOKEN="$MCP_TOKEN" DESKTOP_PASSWORD="$DESKTOP_PASSWORD" python3 server.py &
+MCP_TOKEN="$MCP_TOKEN" DESKTOP_PASSWORD="$DESKTOP_PASSWORD" /usr/bin/python3 server.py &
 wait -n || true
 echo 'A desktop service exited' >&2
 exit 1

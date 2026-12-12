@@ -1,0 +1,32 @@
+services:
+  desktop:
+    cap_add: [NET_ADMIN]
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    volumes:
+      - docker-socket:/run/dind
+      - tailscale-state:/var/lib/tailscale
+    environment:
+      DOCKER_HOST: unix:///run/dind/docker.sock
+    depends_on:
+      dind:
+        condition: service_healthy
+  dind:
+    image: docker:dind
+    privileged: true
+    entrypoint: ["dockerd"]
+    command: ["--host=unix:///run/dind/docker.sock", "--group=1000"]
+    volumes:
+      - docker-socket:/run/dind
+      - docker-data:/var/lib/docker
+      - workspace:/workspace
+    healthcheck:
+      test: ["CMD", "docker", "-H", "unix:///run/dind/docker.sock", "info"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+volumes:
+  docker-socket:
+  docker-data:
+  tailscale-state:

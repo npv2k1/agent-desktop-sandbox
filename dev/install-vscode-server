@@ -1,0 +1,16 @@
+#!/bin/bash
+set -euo pipefail
+case "$(uname -m)" in
+    x86_64) arch=x64 ;;
+    aarch64) arch=arm64 ;;
+    *) exit 1 ;;
+esac
+mkdir -p "$HOME/.local/bin"
+dest="$HOME/.local/share/vscode-server"
+mkdir -p "$dest"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+curl -fsSL --retry 3 "https://update.code.visualstudio.com/latest/server-linux-$arch-web/stable" -o "$tmp/server.tar.gz"
+tar xzf "$tmp/server.tar.gz" --strip-components=1 -C "$dest"
+ln -sfn "$dest/bin/code-server" "$HOME/.local/bin/code-server"
+echo "Installed. Run code-server --help to review launch options."

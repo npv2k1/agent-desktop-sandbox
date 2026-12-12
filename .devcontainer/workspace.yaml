@@ -1,0 +1,7 @@
+services:
+  desktop:
+    volumes:
+      - .:/workspace
+  dind:
+    volumes:
+      - .:/workspace

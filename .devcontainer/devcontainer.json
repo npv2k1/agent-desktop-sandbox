@@ -1,0 +1,18 @@
+{
+  "name": "Agent Desktop Development",
+  "dockerComposeFile": ["../compose.yaml", "../compose.dev.yaml", "workspace.yaml"],
+  "service": "desktop",
+  "workspaceFolder": "/workspace",
+  "remoteUser": "agent",
+  "updateRemoteUserUID": false,
+  "overrideCommand": false,
+  "shutdownAction": "stopCompose",
+  "features": {
+    "ghcr.io/devcontainers-extra/features/vscode-server:1": {}
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["npv2k1.theme-dracula-gray", "ms-azuretools.vscode-docker"]
+    }
+  }
+}
