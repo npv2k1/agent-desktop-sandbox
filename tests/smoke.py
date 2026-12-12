@@ -1,6 +1,7 @@
 """Exercise a live bridge. Run against an isolated test desktop only."""
 import asyncio
 import os
+from pathlib import Path
 
 from aiohttp import BasicAuth, ClientSession
 
@@ -64,12 +65,18 @@ async def smoke(client, desktop):
                 break
         assert "mousepad" in (await tool("desktop_snapshot", app="mousepad")).lower()
         await tool("desktop_press", app="mousepad", combo="a")
-        await tool("desktop_launch", app="firefox-esr", args=["http://127.0.0.1:8080/health"])
-        for _ in range(30):
-            await asyncio.sleep(.5)
-            if "firefox" in (await tool("desktop_list_apps")).lower():
+        page = Path("/workspace/browser-check.html")
+        page.write_text("<title>Desktop fixture</title><button>Verify sandbox</button>")
+        await tool("desktop_launch", app="firefox-esr", args=[page.as_uri()], activate=True)
+        for _ in range(25):
+            await asyncio.sleep(1)
+            result = await rpc("tools/call", {"name": "desktop_snapshot",
+                                "arguments": {"max_depth": 30}})
+            if "Verify sandbox" in str(result):
                 break
-        assert "firefox" in (await tool("desktop_snapshot", app="firefox")).lower()
+        else:
+            print(await tool("desktop_list_apps"))
+            raise AssertionError(str(result)[:1200])
     assert (await client.delete("/mcp", headers=headers)).status == 204
     headers.pop("Mcp-Session-Id")
     await rpc("initialize", INIT)
