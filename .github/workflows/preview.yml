@@ -1,0 +1,39 @@
+name: Desktop image preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/preview.yml
+      - tests/preview.cjs
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Capture the published image on loopback
+        env:
+          NODE_PATH: ${{ runner.temp }}/viewer/node_modules
+          DESKTOP_IMAGE: ghcr.io/${{ github.repository }}:latest
+        run: |
+          npm install --prefix "$RUNNER_TEMP/viewer" --ignore-scripts --no-audit --no-fund playwright-core@1.55.1
+          export MCP_TOKEN="$(openssl rand -hex 32)"
+          export DESKTOP_PASSWORD="$(openssl rand -hex 24)"
+          trap 'docker compose down -v' EXIT
+          docker compose up -d --pull always --no-build --wait --wait-timeout 120
+          docker image inspect "$DESKTOP_IMAGE" --format '{{index .RepoDigests 0}}' | tee -a "$GITHUB_STEP_SUMMARY"
+          node tests/preview.cjs
+      - uses: actions/upload-artifact@v4
+        id: screenshots
+        with:
+          name: desktop-preview
+          path: preview/*.png
+          if-no-files-found: error
+          retention-days: 7
+      - name: Link screenshots
+        run: echo '[Download desktop and toolchain screenshots](${{ steps.screenshots.outputs.artifact-url }})' >> "$GITHUB_STEP_SUMMARY"
