@@ -1,0 +1,21 @@
+services:
+  desktop:
+    build: .
+    image: ${DESKTOP_IMAGE:-agent-desktop-sandbox:local}
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      MCP_TOKEN: ${MCP_TOKEN:?generate an MCP token}
+      DESKTOP_PASSWORD: ${DESKTOP_PASSWORD:?generate a viewer password}
+      RESOLUTION: ${RESOLUTION:-1600x900}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-}
+    volumes:
+      - home:/home/agent
+      - workspace:/workspace
+    shm_size: 1gb
+    mem_limit: 4g
+    cpus: 2
+    restart: unless-stopped
+volumes:
+  home:
+  workspace:
