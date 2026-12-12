@@ -14,6 +14,8 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
     ca-certificates tini util-linux libglib2.0-bin gsettings-desktop-schemas dbus-x11 at-spi2-core libatk-adaptor libxtst6 x11-utils xauth xvfb \
     xfwm4 xfce4-panel xfce4-settings xfdesktop4 xfce4-terminal thunar mousepad \
     fonts-dejavu-core fonts-noto-core chromium chromium-sandbox firefox-esr x11vnc novnc python3-aiohttp \
+    && mkdir -p /etc/firefox/policies \
+    && echo '{"policies":{"OverrideFirstRunPage":"","DontCheckDefaultBrowser":true}}' > /etc/firefox/policies/policies.json \
     && update-alternatives --set x-www-browser /usr/bin/firefox-esr \
     && rm -rf /var/lib/apt/lists/* && useradd -m -s /bin/bash -u 1000 agent \
     && install -d -o agent -g agent /workspace && mkdir -p /etc/chromium.d \

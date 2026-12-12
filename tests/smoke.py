@@ -68,10 +68,12 @@ async def smoke(client, desktop):
         page = Path("/workspace/browser-check.html")
         page.write_text("<title>Desktop fixture</title><button>Verify sandbox</button>")
         await tool("desktop_launch", app="firefox-esr", args=[page.as_uri()], activate=True)
-        for _ in range(25):
+        for attempt in range(25):
             await asyncio.sleep(1)
-            result = await rpc("tools/call", {"name": "desktop_snapshot",
-                                "arguments": {"max_depth": 30}})
+            args = {"max_depth": 30}
+            if attempt % 2:
+                args["app"] = "firefox-esr"
+            result = await rpc("tools/call", {"name": "desktop_snapshot", "arguments": args})
             if "Verify sandbox" in str(result):
                 break
         else:

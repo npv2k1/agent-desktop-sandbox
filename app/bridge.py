@@ -30,7 +30,7 @@ class Bridge:
 
     async def start(self):
         self.process = await asyncio.create_subprocess_exec(
-            "agent-desktop", "mcp", stdin=asyncio.subprocess.PIPE,
+            "agent-desktop", "mcp", "--headed", stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE, limit=32 * 1024 * 1024,
         )
         self.session = secrets.token_urlsafe(32)

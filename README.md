@@ -39,7 +39,7 @@ Use Streamable HTTP with a bearer token. For example, clients supporting this JS
 
 Ask your agent to open Mousepad with `desktop_launch`, inspect it with `desktop_snapshot` and type a short note. The default browser is Firefox ESR. Launch it with `desktop_launch` using `{"app":"firefox-esr","args":["https://example.org"]}`. Thunar and XFCE Terminal are included. Chromium is also installed, but it failed to start under the GitHub runners’ Docker configuration. Use Firefox on restricted hosts.
 
-The bridge returns JSON responses and supports one active MCP session. Clients must retain the `Mcp-Session-Id` from initialization. A second initialization returns HTTP 409 until the first client sends DELETE to `/mcp` or the five-minute idle lease expires. Initialize again after HTTP 404. Disconnecting leaves the desktop running. A tool timeout after 90 seconds resets the bridge session. Check the desktop before repeating actions.
+The bridge uses `agent-desktop mcp --headed` so the agent can focus windows inside the virtual display. It returns JSON responses and supports one active MCP session. Clients must retain the `Mcp-Session-Id` from initialization. A second initialization returns HTTP 409 until the first client sends DELETE to `/mcp` or the five-minute idle lease expires. Initialize again after HTTP 404. Disconnecting leaves the desktop running. A tool timeout after 90 seconds resets the bridge session. Check the desktop before repeating actions.
 
 ## Deployment and storage
 
