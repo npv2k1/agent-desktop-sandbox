@@ -45,6 +45,10 @@ jobs:
           DESKTOP_IMAGE: desktop-test
           TEST_VIEWER: ${{ matrix.arch == 'amd64' }}
           NODE_PATH: ${{ runner.temp }}/viewer/node_modules
+      - name: Verify nested Docker, TUN and key-only SSH
+        run: bash tests/services.sh
+        env:
+          DESKTOP_IMAGE: desktop-test
       - if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

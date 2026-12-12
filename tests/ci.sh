@@ -11,3 +11,4 @@ docker compose exec -T desktop /usr/bin/python3 - < tests/smoke.py
 docker compose exec -T desktop sh -c 'echo saved > /workspace/probe && touch ~/probe'
 docker compose up -d --no-build --force-recreate --wait --wait-timeout 120
 docker compose exec -T desktop sh -c 'test -f ~/probe && grep -qx saved /workspace/probe'
+docker compose exec -T desktop bash -ec 'python3 --version; node --version; rustc --version; go version; git --version'

@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+test -s /home/agent/.ssh/authorized_keys || {
+    echo 'Add a public key to /home/agent/.ssh/authorized_keys first' >&2
+    exit 1
+}
+mkdir -p /run/sshd
+ssh-keygen -A
+exec /usr/sbin/sshd -D -e -p 2222 -o AllowUsers=agent -o PermitRootLogin=no \
+    -o AuthenticationMethods=publickey -o PasswordAuthentication=no \
+    -o KbdInteractiveAuthentication=no -o PermitUserEnvironment=no

@@ -15,7 +15,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends build-essential
     libcurl4-openssl-dev libexpat1-dev libssl-dev zlib1g-dev xz-utils
 ADD --checksum=sha256:f0b0bf89264b9bd2e1c640363e7529643989da76281600473c50745cd34a607f https://www.kernel.org/pub/software/scm/git/git-2.56.1.tar.xz /tmp/git.tar.xz
 RUN tar xf /tmp/git.tar.xz && cd git-2.56.1 && \
-    make -j4 prefix=/usr/local NO_GETTEXT=YesPlease NO_TCLTK=YesPlease DESTDIR=/out install
+    make -j4 prefix=/usr/local NO_RUST=YesPlease NO_GETTEXT=YesPlease NO_TCLTK=YesPlease DESTDIR=/out install
 
 FROM debian:trixie-slim AS binaries
 ARG TARGETARCH
@@ -48,13 +48,13 @@ COPY --from=go /usr/local/go/ /usr/local/go/
 COPY --from=uv /uv /usr/local/bin/uv
 COPY --from=dockercli /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=dockercli /usr/local/libexec/docker/cli-plugins/ /usr/local/libexec/docker/cli-plugins/
-COPY --chmod=755 dev/install-vscode-server /usr/local/bin/
+COPY --chmod=755 dev/install-vscode-server dev/start-sshd /usr/local/bin/
 ENV NVM_DIR=/opt/nvm RUSTUP_HOME=/opt/rustup UV_PYTHON_INSTALL_DIR=/opt/python
 RUN --mount=type=bind,source=dev/setup.sh,target=/setup.sh bash /setup.sh
 COPY app /opt/desktop
 ENV HOME=/home/agent DISPLAY=:99 ACCESSIBILITY_ENABLED=1 XDG_CURRENT_DESKTOP=XFCE
 USER agent
-RUN uv --native-tls venv --seed --python 3.10 --managed-python /opt/venv && uv cache clean && \
+RUN uv --system-certs venv --seed --python 3.10 --managed-python /opt/venv && uv cache clean && \
     rustup toolchain install stable --profile minimal && rustup default stable
 ENV PATH="/opt/venv/bin:/usr/local/go/bin:/home/agent/.cargo/bin:/home/agent/.local/bin:${PATH}"
 WORKDIR /workspace

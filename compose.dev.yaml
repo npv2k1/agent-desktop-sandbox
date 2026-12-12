@@ -1,5 +1,7 @@
 services:
   desktop:
+    ports:
+      - "127.0.0.1:2222:2222"
     cap_add: [NET_ADMIN]
     devices:
       - /dev/net/tun:/dev/net/tun

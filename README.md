@@ -48,6 +48,56 @@ The bridge uses `agent-desktop mcp --headed` so the agent can focus windows insi
 - Named volumes persist `/home/agent` and `/workspace`. Stop with `docker compose down`. Restarting preserves saved files and profiles. Save open documents before restarting.
 - Treat MCP and viewer credentials as shell access. Run one container per trust boundary. Anyone with desktop access can inspect the shared user's files and processes. Pausing blocks MCP tool calls but cannot stop previously launched programs. Use an isolated VM for untrusted work. Never mount the Docker socket or personal credentials.
 
+## Development environment
+
+The published image includes the development tools. Recreate an existing desktop after pulling the new image. Toolchains live outside the home volume, so an existing home directory won't hide them.
+
+| Area | Included |
+| --- | --- |
+| JavaScript | Node.js LTS, npm, NVM and native build dependencies for node-gyp |
+| Python | Python 3.10, pip and uv. The desktop bridge uses Debian's separate system Python. |
+| Compilers | Rust stable, Cargo, rustup, Go, GCC, G++, Make and CMake |
+| Source control | Git, Git LFS, GitHub CLI and OpenSSH |
+| Containers | Docker CLI, Buildx, Compose, kubectl, Helm and Minikube |
+| Shell and networking | Fish, Neovim, Bash, curl, wget, tmux, jq, ripgrep and Tailscale |
+
+Run `docker compose exec desktop bash` to open an interactive shell. Use `nvm install <version>` to add Node versions. Keep project dependencies in the workspace because changes under `/opt` disappear when the container is replaced.
+
+### Docker-in-Docker and Tailscale
+
+For a trusted Linux development host with `/dev/net/tun`, use the following commands after creating `.env` as above.
+
+```sh
+export COMPOSE_FILE=compose.yaml:compose.dev.yaml
+export DESKTOP_IMAGE=ghcr.io/npv2k1/agent-desktop-sandbox:latest
+docker compose up -d --pull always --no-build --wait
+docker compose exec desktop docker info
+```
+
+This opt-in configuration adds NET_ADMIN and TUN to the desktop and runs a **privileged** Docker daemon in a separate container. Use it on a dedicated VM. The daemon shares a Unix socket and `/workspace` with the desktop. Host Docker credentials and the host Docker socket are unnecessary. Published ports of nested containers belong to the `dind` service. Increase the Docker host's memory budget before starting Minikube.
+
+Tailscale stays offline until you start the daemon and complete authentication. To enable it in the dev configuration, run the following in the same terminal.
+
+```sh
+docker compose exec -d -u root desktop tailscaled
+docker compose exec -u root desktop tailscale up --operator=agent
+docker compose exec desktop tailscale status
+```
+
+### SSH and VS Code
+
+SSH is off by default. In the dev configuration, install your public key and start the key-only service. The host port binds to loopback. Restart the daemon after recreating the desktop.
+
+```sh
+docker compose exec -T desktop sh -c 'umask 077; mkdir -p ~/.ssh; cat >> ~/.ssh/authorized_keys' < ~/.ssh/id_ed25519.pub
+docker compose exec -d -u root desktop start-sshd
+ssh -p 2222 agent@127.0.0.1
+```
+
+Open this repository in VS Code with **Dev Containers: Reopen in Container**. Create `.env` first. The Dev Container uses the development configuration, mounts the checkout at `/workspace` and requests `npv2k1.theme-dracula-gray` and `ms-azuretools.vscode-docker`. Only use a checkout you trust. The agent can read and modify its contents.
+
+Microsoft's [VS Code Server license](https://code.visualstudio.com/license/server) restricts redistribution. The Dev Container installs the official server locally using the supplied feature. For plain Compose, eligible users can run `docker compose exec desktop install-vscode-server` and then `docker compose exec desktop code-server --help`. No editor port is exposed automatically.
+
 ## Architecture
 
 ```mermaid
