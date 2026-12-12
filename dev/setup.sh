@@ -12,6 +12,7 @@ apt-get install -y --no-install-recommends \
     openssh-client openssh-server fish neovim rustup tailscale
 rm -rf /var/lib/apt/lists/* /etc/ssh/ssh_host_*
 mkdir -p /run/sshd
+install -d -m 0700 -o agent -g agent /run/user/1000
 git lfs install --system --skip-repo
 install -d -o agent -g agent /opt/python /opt/venv /opt/rustup
 mkdir -p "$NVM_DIR/versions/node" "$NVM_DIR/alias"
