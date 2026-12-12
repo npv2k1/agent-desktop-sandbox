@@ -18,6 +18,8 @@ docker compose up -d --build --wait
 curl -f http://127.0.0.1:8080/health
 ```
 
+To use the published multi-architecture image in place of a local build, run `DESKTOP_IMAGE=ghcr.io/npv2k1/agent-desktop-sandbox:latest docker compose up -d --pull always --no-build --wait` after creating `.env`.
+
 Open [the desktop](http://127.0.0.1:8080/desktop) as **agent** with the `DESKTOP_PASSWORD` from `.env`. Click **Take control** to wait for the current tool call to finish and block new calls. **Resume agent** returns the viewer to read-only mode. Closing the tab leaves a paused agent paused.
 
 ## Connect an agent
@@ -35,7 +37,7 @@ Use Streamable HTTP with a bearer token. For example, clients supporting this JS
 }
 ```
 
-Ask your agent to open Mousepad with `desktop_launch`, inspect it with `desktop_snapshot` and type a short note. The image also includes Chromium, Thunar and XFCE Terminal.
+Ask your agent to open Mousepad with `desktop_launch`, inspect it with `desktop_snapshot` and type a short note. The default browser is Firefox ESR. Launch it with `desktop_launch` using `{"app":"firefox-esr","args":["https://example.org"]}`. Thunar and XFCE Terminal are included. Chromium is also installed, but it failed to start under the GitHub runners’ Docker configuration. Use Firefox on restricted hosts.
 
 The bridge returns JSON responses and supports one active MCP session. Clients must retain the `Mcp-Session-Id` from initialization. A second initialization returns HTTP 409 until the first client sends DELETE to `/mcp` or the five-minute idle lease expires. Initialize again after HTTP 404. Disconnecting leaves the desktop running. A tool timeout after 90 seconds resets the bridge session. Check the desktop before repeating actions.
 

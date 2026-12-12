@@ -13,7 +13,8 @@ LABEL org.opencontainers.image.source="https://github.com/npv2k1/agent-desktop-s
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     ca-certificates tini util-linux libglib2.0-bin gsettings-desktop-schemas dbus-x11 at-spi2-core libatk-adaptor libxtst6 x11-utils xauth xvfb \
     xfwm4 xfce4-panel xfce4-settings xfdesktop4 xfce4-terminal thunar mousepad \
-    fonts-dejavu-core fonts-noto-core chromium chromium-sandbox x11vnc novnc python3-aiohttp \
+    fonts-dejavu-core fonts-noto-core chromium chromium-sandbox firefox-esr x11vnc novnc python3-aiohttp \
+    && update-alternatives --set x-www-browser /usr/bin/firefox-esr \
     && rm -rf /var/lib/apt/lists/* && useradd -m -s /bin/bash -u 1000 agent \
     && install -d -o agent -g agent /workspace && mkdir -p /etc/chromium.d \
     && echo 'export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --force-renderer-accessibility --no-first-run"' > /etc/chromium.d/desktop

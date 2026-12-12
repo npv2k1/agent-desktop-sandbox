@@ -18,7 +18,7 @@ done
 xdpyinfo >/dev/null
 gsettings set org.gnome.desktop.interface toolkit-accessibility true
 config="$HOME/.config/xfce4/xfconf/xfce-perchannel-xml"
-mkdir -p "$config"
+mkdir -p "$config" "$HOME/Desktop" "$HOME/Downloads"
 if [[ ! -e "$config/xfce4-panel.xml" && -f /etc/xdg/xfce4/panel/default.xml ]]; then
     cp /etc/xdg/xfce4/panel/default.xml "$config/xfce4-panel.xml"
 fi

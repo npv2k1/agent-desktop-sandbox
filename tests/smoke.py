@@ -64,12 +64,12 @@ async def smoke(client, desktop):
                 break
         assert "mousepad" in (await tool("desktop_snapshot", app="mousepad")).lower()
         await tool("desktop_press", app="mousepad", combo="a")
-        await tool("desktop_launch", app="chromium", args=["about:blank"])
+        await tool("desktop_launch", app="firefox-esr", args=["http://127.0.0.1:8080/health"])
         for _ in range(30):
             await asyncio.sleep(.5)
-            if "chromium" in (await tool("desktop_list_apps")).lower():
+            if "firefox" in (await tool("desktop_list_apps")).lower():
                 break
-        assert "chromium" in (await tool("desktop_snapshot", app="chromium")).lower()
+        assert "firefox" in (await tool("desktop_snapshot", app="firefox")).lower()
     assert (await client.delete("/mcp", headers=headers)).status == 204
     headers.pop("Mcp-Session-Id")
     await rpc("initialize", INIT)
