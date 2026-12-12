@@ -63,6 +63,7 @@ async def smoke(client, desktop):
             if "mousepad" in (await tool("desktop_list_apps")).lower():
                 break
         assert "mousepad" in (await tool("desktop_snapshot", app="mousepad")).lower()
+        await tool("desktop_press", app="mousepad", combo="a")
     assert (await client.delete("/mcp", headers=headers)).status == 204
     headers.pop("Mcp-Session-Id")
     await rpc("initialize", INIT)

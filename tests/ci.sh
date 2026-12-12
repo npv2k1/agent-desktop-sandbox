@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+export COMPOSE_PROJECT_NAME="sandbox-test-$$"
 export MCP_TOKEN="$(openssl rand -hex 32)"
 export DESKTOP_PASSWORD="$(openssl rand -hex 24)"
 trap 'docker compose logs --tail=100; docker compose down -v' EXIT

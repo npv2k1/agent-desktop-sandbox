@@ -1,39 +1,75 @@
 # Agent Desktop Sandbox
 
-A self-hosted Linux desktop for AI agents. The goal is to start one container, connect an MCP client, and watch or take over the same desktop from a browser.
+[![Desktop CI and release](https://github.com/npv2k1/agent-desktop-sandbox/actions/workflows/ci.yml/badge.svg)](https://github.com/npv2k1/agent-desktop-sandbox/actions/workflows/ci.yml)
 
-**Status** — Planning. This repository contains the design and MVP roadmap. There is no runnable image yet.
+Run a Linux desktop for one trusted AI agent. Connect an MCP client over HTTP and watch the same screen or take control from your browser. The model runs in your client. Desktop automation comes from [Vercel Labs’ agent-desktop](https://github.com/vercel-labs/agent-desktop).
 
-## How it will work
+## Start locally
+
+Install Docker with Compose v2 and OpenSSL. Run the credential setup once in a new checkout. Save the generated credentials in a password manager.
+
+```sh
+git clone https://github.com/npv2k1/agent-desktop-sandbox.git
+cd agent-desktop-sandbox
+umask 077
+test -e .env || printf 'MCP_TOKEN=%s\nDESKTOP_PASSWORD=%s\n' \
+  "$(openssl rand -hex 32)" "$(openssl rand -hex 24)" > .env
+docker compose up -d --build --wait
+curl -f http://127.0.0.1:8080/health
+```
+
+Open [the desktop](http://127.0.0.1:8080/desktop) as **agent** with the `DESKTOP_PASSWORD` from `.env`. Click **Take control** to wait for the current tool call to finish and block new calls. **Resume agent** returns the viewer to read-only mode. Closing the tab leaves a paused agent paused.
+
+## Connect an agent
+
+Use Streamable HTTP with a bearer token. For example, clients supporting this JSON format and environment interpolation can use the following configuration. Load `MCP_TOKEN` into the client's environment separately.
+
+```json
+{
+  "mcpServers": {
+    "desktop": {
+      "url": "http://127.0.0.1:8080/mcp",
+      "headers": { "Authorization": "Bearer ${MCP_TOKEN}" }
+    }
+  }
+}
+```
+
+Ask your agent to open Mousepad with `desktop_launch`, inspect it with `desktop_snapshot` and type a short note. The image also includes Chromium, Thunar and XFCE Terminal.
+
+The bridge returns JSON responses and supports one active MCP session. Clients must retain the `Mcp-Session-Id` from initialization. A second initialization returns HTTP 409 until the first client sends DELETE to `/mcp` or the five-minute idle lease expires. Initialize again after HTTP 404. Disconnecting leaves the desktop running. A tool timeout after 90 seconds resets the bridge session. Check the desktop before repeating actions.
+
+## Deployment and storage
+
+- The Compose file binds port 8080 to host loopback. For remote access, use an SSH tunnel or a TLS reverse proxy that forwards Authorization and WebSocket upgrades. Set `PUBLIC_ORIGIN` to the exact external origin, e.g. `https://desktop.example.org` without a trailing slash.
+- Optional `RESOLUTION` defaults to `1600x900`. Recreate the service after editing `.env` with `docker compose up -d --force-recreate --wait`.
+- Named volumes persist `/home/agent` and `/workspace`. Stop with `docker compose down`. Restarting preserves saved files and profiles. Save open documents before restarting.
+- Treat MCP and viewer credentials as shell access. Run one container per trust boundary. Anyone with desktop access can inspect the shared user's files and processes. Pausing blocks MCP tool calls but cannot stop previously launched programs. Use an isolated VM for untrusted work. Never mount the Docker socket or personal credentials.
+
+## Architecture
 
 ```mermaid
 flowchart TD
-    A[MCP client] -->|Streamable HTTP| B[Authenticated MCP bridge]
+    A[MCP client] -->|Bearer token| B[Python aiohttp bridge]
     B -->|stdio| C[agent-desktop mcp]
     C -->|AT-SPI and X11| D[XFCE on Xvfb]
-    U[User browser] -->|HTTPS| V[noVNC]
-    V --> W[x11vnc]
-    W --> D
-    D --> P[(Persistent home and workspace)]
+    U[Browser] -->|Basic auth| B
+    B -->|noVNC WebSocket| V[Loopback x11vnc]
+    V --> D
+    D --> P[(Home and workspace)]
 ```
 
-The bridge will forward tool calls to [Vercel Labs' agent-desktop](https://github.com/vercel-labs/agent-desktop). The agent can inspect the accessibility tree, interact with elements by reference, and use screenshots when an application exposes too little information.
+## CI and releases
 
-The first release will support one active controller per container. Disconnecting a client should leave applications running. Restarting the container should preserve files and browser profiles stored in volumes.
+GitHub Actions builds and exercises the image on native AMD64 and ARM64 runners. Pull requests run tests only. On pushes to main, the publish job combines tested images into `ghcr.io/npv2k1/agent-desktop-sandbox:latest` and a full `sha-<commit>` tag. Push a tag such as `v0.1.0` for a versioned image. Registry access depends on the GitHub package visibility.
 
-## MVP roadmap
+To reproduce CI locally, use a dedicated Compose project. The test removes its own volumes on exit.
 
-- [ ] Start Ubuntu 24.04, Xvfb, XFCE, D-Bus and AT-SPI under a dedicated desktop user.
-- [ ] Verify that agent-desktop can read and interact with Chromium and a native editor on the same display.
-- [ ] Expose authenticated MCP at `/mcp` and a readiness check at `/health`.
-- [ ] Serve authenticated noVNC at `/desktop` and let the user pause agent input before taking control.
-- [ ] Add Docker Compose with persistent storage and a single loopback-bound port.
-- [ ] Test reconnects, restarts, unauthorized requests and concurrent control attempts on amd64 and arm64 before publishing images.
-
-## Security model
-
-Treat desktop access as shell access. Keep raw VNC private, require TLS for remote connections, and keep credentials, screenshots and clipboard contents out of logs. Avoid privileged containers and host Docker socket mounts. Use a separate environment for each trust boundary.
+```sh
+docker build -t desktop-test .
+DESKTOP_IMAGE=desktop-test bash tests/ci.sh
+```
 
 ## License
 
-[Apache License 2.0](LICENSE)
+[Apache License 2.0](LICENSE). Bundled third-party packages retain their own licenses.

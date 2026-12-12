@@ -2,10 +2,13 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${MCP_TOKEN:?}" "${DESKTOP_PASSWORD:?}"
-export XDG_RUNTIME_DIR="$(mktemp -d)"
-export XAUTHORITY="$XDG_RUNTIME_DIR/Xauthority"
-touch "$XAUTHORITY"
-xauth add "$DISPLAY" . "$(mcookie)"
+if [[ ${1:-} != session ]]; then
+    export XDG_RUNTIME_DIR="$(mktemp -d)"
+    export XAUTHORITY="$XDG_RUNTIME_DIR/Xauthority"
+    touch "$XAUTHORITY"
+    xauth add "$DISPLAY" . "$(mcookie)"
+    exec dbus-run-session -- bash start.sh session
+fi
 export -n MCP_TOKEN DESKTOP_PASSWORD
 Xvfb "$DISPLAY" -screen 0 "${RESOLUTION:-1600x900}x24" -nolisten tcp -auth "$XAUTHORITY" &
 for i in {1..100}; do
@@ -19,6 +22,7 @@ mkdir -p "$config"
 if [[ ! -e "$config/xfce4-panel.xml" && -f /etc/xdg/xfce4/panel/default.xml ]]; then
     cp /etc/xdg/xfce4/panel/default.xml "$config/xfce4-panel.xml"
 fi
+agent-desktop status >/dev/null
 xfsettingsd &
 xfwm4 --compositor=off &
 xfdesktop &

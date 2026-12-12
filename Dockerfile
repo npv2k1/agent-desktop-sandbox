@@ -24,4 +24,4 @@ USER agent
 WORKDIR /workspace
 EXPOSE 8080
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s CMD python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health',timeout=3)"
-ENTRYPOINT ["/usr/bin/tini","-g","--","dbus-run-session","--","bash","/opt/desktop/start.sh"]
+ENTRYPOINT ["/usr/bin/tini","-g","--","bash","/opt/desktop/start.sh"]
